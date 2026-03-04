@@ -1,58 +1,47 @@
 const express = require('express');
 const app = express();
-const userModel = require('./usermodel');
-const usermodel = require('./usermodel');
+const path = require('path');
+const userModel = require('./models/user');
 
-app.get('/' , (req, res) => {
-    res.send("hi");
+app.set("view engine", "ejs");
+app.use(express.json());
+app.use(express.urlencoded({extended: true}));
+app.use(express.static(path.join(__dirname,'public')));
+
+app.get('/', (req,res)=>{
+    res.render('index');
 })
-//  app.get('/create' , async (req, res) => {
-//      let createduser  = await userModel.create({
-//         name: "shaurya",
-//         email: "harsh@gmail.com",
-//         username: "harsh"
-
-//     })
-//     res.send(createduser);
-   
-// })
- app.get('/create' , async (req, res) => {
-     let createduser  = await userModel.create({
-        name: "pranav",
-        email: "pranv@gmail.com",
-        username: "harsh"
-
-    })
-    res.send(createduser);
-   
+app.get('/read', async (req,res)=>{
+    let alluser = await userModel.find()
+    res.render('read', {user: alluser});
 })
-//  app.get('/create' , async (req, res) => {
-//      let createduser  = await userModel.create({
-//         name: "saral",
-//         email: "saral@gmail.com",
-//         username: "harsh"
+app.get('/delete/:id' , async (req, res)=>{
+    let users = await userModel.findOneAndDelete({_id: req.params.id});
+    res.redirect("/read");
+})
+// what is wrong with the above code?There are a couple of issues in the code:
 
-//     })
-//     res.send(createduser);
-   
-// })
+// 1. In the delete route, there is a typo in the variable name `userMode`. It should be `userModel`.
+// 2. After deleting a user, you should redirect to the read page instead of rendering it directly with the deleted user data.Here is the corrected code for the delete route:
+// app.get('/delete/:id' , async (req, res) => {
+//     await userModel.findOneAndDelete({_id: req.params.id});
+//     res.redirect("/read");
+// }
 
-app.get('/update', async(req, res) => {
-    let updateuser =  await userModel.findOneAndUpdate({username: "harsh"}, {name:"shaurya tiwari"}, {new: true});
-    res.send(updateuser);
+
+
+app.post('/create', async (req ,res) =>{
+    let{name, email , image} = req.body;
+    let createdUser = await userModel.create({
+        name,
+        email,
+        image
+    });
+    res.redirect("/read");
 })
 
-app.get("/read", async (req, res)=>{
-    let users =  await userModel.find();
-    res.send(users);
-})
-// app.get("/read", async (req, res)=>{
-//     let users =  await userModel.find({name: "pranav"});
-//     res.send(users);
-// })
 
-app.get("/delete", async (req, res)=> {
-    let dleU = await userModel.findOneAndDelete ({username : "harsh"});
-    res.send(dleU);
-})
+
+
+
 app.listen(3000);
